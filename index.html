@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Management System</title>
+    <style>
+      :root {font-family: Inter, system-ui, sans-serif;color:#111827;background:#f3f4f6}
+      *{box-sizing:border-box}body{margin:0}
+      .page{min-height:100vh;padding:2rem;display:grid;gap:1.5rem;max-width:1000px;margin:0 auto}
+      .card{background:#fff;border-radius:12px;padding:1.25rem;box-shadow:0 8px 20px rgba(17,24,39,.08)}
+      h1,h2{margin:0}.subtitle{color:#4b5563;margin:.5rem 0 1rem}
+      .employee-form{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+      input,select,button{border:1px solid #d1d5db;border-radius:8px;padding:.55rem .75rem;font:inherit}
+      button{background:#2563eb;color:#fff;border-color:transparent;cursor:pointer}
+      button.secondary{background:#e5e7eb;color:#111827}button.danger{background:#dc2626}
+      .form-actions{display:flex;gap:.5rem}.table-header{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
+      .search{width:min(320px,100%)}.table-wrapper{overflow:auto}table{width:100%;border-collapse:collapse}
+      th,td{text-align:left;padding:.65rem;border-bottom:1px solid #e5e7eb}.actions{display:flex;gap:.5rem}
+      .status{display:inline-block;border-radius:9999px;padding:.2rem .5rem;font-size:.8rem}
+      .status-active{background:#dcfce7;color:#166534}.status-on-leave{background:#fef9c3;color:#854d0e}.status-inactive{background:#fee2e2;color:#991b1b}
+      .empty-state{text-align:center;color:#6b7280}
+    </style>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useMemo, useState } = React;
+      const initialEmployees = [
+        { id: 1, name: 'Alice Johnson', role: 'Software Engineer', department: 'Engineering', status: 'Active' },
+        { id: 2, name: 'Brian Lee', role: 'Product Manager', department: 'Product', status: 'Active' },
+        { id: 3, name: 'Carla Gomez', role: 'HR Specialist', department: 'Human Resources', status: 'On Leave' }
+      ];
+      const emptyForm = { name: '', role: '', department: '', status: 'Active' };
+
+      function App() {
+        const [employees, setEmployees] = useState(initialEmployees);
+        const [form, setForm] = useState(emptyForm);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [editingId, setEditingId] = useState(null);
+
+        const filteredEmployees = useMemo(() => {
+          const q = searchTerm.trim().toLowerCase();
+          if (!q) return employees;
+          return employees.filter((e) => [e.name, e.role, e.department, e.status].join(' ').toLowerCase().includes(q));
+        }, [employees, searchTerm]);
+
+        const handleChange = ({ target: { name, value } }) => setForm((current) => ({ ...current, [name]: value }));
+        const resetForm = () => { setForm(emptyForm); setEditingId(null); };
+
+        const handleSubmit = (event) => {
+          event.preventDefault();
+          if (!form.name.trim() || !form.role.trim() || !form.department.trim()) return;
+          if (editingId !== null) {
+            setEmployees((current) => current.map((e) => e.id === editingId ? { ...e, ...form, name: form.name.trim(), role: form.role.trim(), department: form.department.trim() } : e));
+            resetForm();
+            return;
+          }
+          setEmployees((current) => [...current, { id: Date.now(), ...form, name: form.name.trim(), role: form.role.trim(), department: form.department.trim() }]);
+          resetForm();
+        };
+
+        return (
+          <main className="page">
+            <section className="card">
+              <h1>Employee Management System</h1>
+              <p className="subtitle">Create, update, search, and remove employee records.</p>
+              <form className="employee-form" onSubmit={handleSubmit}>
+                <input name="name" placeholder="Employee name" value={form.name} onChange={handleChange} />
+                <input name="role" placeholder="Role" value={form.role} onChange={handleChange} />
+                <input name="department" placeholder="Department" value={form.department} onChange={handleChange} />
+                <select name="status" value={form.status} onChange={handleChange}>
+                  <option>Active</option><option>On Leave</option><option>Inactive</option>
+                </select>
+                <div className="form-actions">
+                  <button type="submit">{editingId !== null ? 'Update Employee' : 'Add Employee'}</button>
+                  <button type="button" className="secondary" onClick={resetForm}>Clear</button>
+                </div>
+              </form>
+            </section>
+            <section className="card">
+              <div className="table-header">
+                <h2>Team Directory</h2>
+                <input className="search" placeholder="Search by name, role, or department" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+              </div>
+              <div className="table-wrapper">
+                <table>
+                  <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    {filteredEmployees.length === 0 ? <tr><td colSpan="5" className="empty-state">No employees match your search.</td></tr> : filteredEmployees.map((employee) => (
+                      <tr key={employee.id}>
+                        <td>{employee.name}</td><td>{employee.role}</td><td>{employee.department}</td>
+                        <td><span className={`status status-${employee.status.replace(/\s+/g, '-').toLowerCase()}`}>{employee.status}</span></td>
+                        <td className="actions">
+                          <button type="button" className="secondary" onClick={() => { setEditingId(employee.id); setForm({ name: employee.name, role: employee.role, department: employee.department, status: employee.status }); }}>Edit</button>
+                          <button type="button" className="danger" onClick={() => { setEmployees((current) => current.filter((e) => e.id !== employee.id)); if (editingId === employee.id) resetForm(); }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </main>
+        );
+      }
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>
